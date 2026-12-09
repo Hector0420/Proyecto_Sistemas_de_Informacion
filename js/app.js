@@ -1,11 +1,12 @@
 // ============================================================================
 // CONFIGURACIÓN DE CONEXIÓN A SUPABASE
 // ============================================================================
-const SUPABASE_URL = 'https://ewyomeivgnsnbkzmoobr.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_YI3abwYczfqwnNxekIlhzg_cOjiwsec';
+const SUPABASE_URL = 'https://TU-PROYECTO.supabase.co';
+const SUPABASE_ANON_KEY = 'TU-ANON-KEY-PUBLICA';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// Referencias al DOM - Buscador y Resultados
 const searchInput = document.getElementById('search-input');
 const searchBtn = document.getElementById('search-btn');
 const resultsGrid = document.getElementById('results-grid');
@@ -14,6 +15,21 @@ const statusMessage = document.getElementById('status-message');
 const btnShowAll = document.getElementById('btn-show-all');
 const tagButtons = document.querySelectorAll('.tag-btn:not(#btn-show-all)');
 
+// Referencias al DOM - Modal de Retroalimentación
+const modalFeedback = document.getElementById('modal-feedback');
+const btnOpenModal = document.getElementById('btn-open-modal');
+const btnCloseModal = document.getElementById('btn-close-modal');
+const formFeedback = document.getElementById('form-feedback');
+const selectProducto = document.getElementById('select-producto');
+const ratingValInput = document.getElementById('rating-val');
+const starRatingContainer = document.getElementById('star-rating');
+const inputAdversos = document.getElementById('input-adversos');
+const inputComentarios = document.getElementById('input-comentarios');
+const feedbackStatus = document.getElementById('feedback-status');
+
+// ============================================================================
+// 1. CONSULTA AL CATÁLOGO DE CONSULTAS (VISTA)
+// ============================================================================
 async function fetchCatalog(query = '') {
     showLoader(true);
     resultsGrid.innerHTML = '';
@@ -80,6 +96,131 @@ function renderResults(products) {
     });
 }
 
+// ============================================================================
+// 2. LÓGICA DEL MODAL Y ENVÍO A LA TABLA 'retroalimentacion' EN SUPABASE
+// ============================================================================
+
+// Cargar lista de productos para el dropdown del modal
+async function loadProductsForSelect() {
+    try {
+        const { data, error } = await supabaseClient
+            .from('producto')
+            .select('id_producto, nombre_producto')
+            .order('nombre_producto', { ascending: true });
+
+        if (error) throw error;
+
+        selectProducto.innerHTML = '<option value="">Selecciona un producto...</option>';
+        if (data && data.length > 0) {
+            data.forEach(prod => {
+                const opt = document.createElement('option');
+                opt.value = prod.id_producto;
+                opt.textContent = prod.nombre_producto;
+                selectProducto.appendChild(opt);
+            });
+        }
+    } catch (err) {
+        console.error('Error al cargar productos:', err);
+        selectProducto.innerHTML = '<option value="">Error al cargar lista</option>';
+    }
+}
+
+// Control del Modal
+btnOpenModal.addEventListener('click', () => {
+    modalFeedback.classList.remove('hidden');
+    loadProductsForSelect();
+});
+
+btnCloseModal.addEventListener('click', () => {
+    modalFeedback.classList.add('hidden');
+    resetFeedbackForm();
+});
+
+window.addEventListener('click', (e) => {
+    if (e.target === modalFeedback) {
+        modalFeedback.classList.add('hidden');
+        resetFeedbackForm();
+    }
+});
+
+// Selección de Estrellas (1 a 5)
+starRatingContainer.addEventListener('click', (e) => {
+    if (e.target.classList.contains('star')) {
+        const selectedVal = parseInt(e.target.getAttribute('data-value'));
+        ratingValInput.value = selectedVal;
+
+        const stars = starRatingContainer.querySelectorAll('.star');
+        stars.forEach((star, idx) => {
+            if (idx < selectedVal) {
+                star.classList.add('active');
+            } else {
+                star.classList.remove('active');
+            }
+        });
+    }
+});
+
+// Enviar formulario directamente a la tabla 'retroalimentacion' de Supabase
+formFeedback.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const idProductoVal = parseInt(selectProducto.value);
+    const efectividadVal = parseInt(ratingValInput.value);
+    const adversosVal = inputAdversos.value.trim() || 'Ninguno';
+    const comentariosVal = inputComentarios.value.trim() || null;
+
+    if (!idProductoVal) {
+        showFeedbackStatus('Por favor selecciona un producto.', 'error');
+        return;
+    }
+
+    try {
+        showFeedbackStatus('Guardando en Supabase...', 'info');
+
+        const { data, error } = await supabaseClient
+            .from('retroalimentacion')
+            .insert([
+                {
+                    id_producto: idProductoVal,
+                    efectividad_percibida: efectividadVal,
+                    efectos_adversos: adversosVal,
+                    comentarios_usuario: comentariosVal
+                }
+            ]);
+
+        if (error) throw error;
+
+        showFeedbackStatus('¡Gracias! Tu retroalimentación ha sido registrada exitosamente en Supabase.', 'success');
+        setTimeout(() => {
+            modalFeedback.classList.add('hidden');
+            resetFeedbackForm();
+        }, 2200);
+
+    } catch (err) {
+        console.error('Error al insertar en retroalimentacion:', err);
+        showFeedbackStatus('Error al guardar en la base de datos: ' + err.message, 'error');
+    }
+});
+
+function showFeedbackStatus(msg, type) {
+    feedbackStatus.textContent = msg;
+    feedbackStatus.className = 'status-message';
+    if (type === 'success') feedbackStatus.classList.add('status-success');
+    if (type === 'error') feedbackStatus.classList.add('status-error');
+    feedbackStatus.classList.remove('hidden');
+}
+
+function resetFeedbackForm() {
+    formFeedback.reset();
+    ratingValInput.value = '5';
+    const stars = starRatingContainer.querySelectorAll('.star');
+    stars.forEach(s => s.classList.add('active'));
+    feedbackStatus.classList.add('hidden');
+}
+
+// ============================================================================
+// UTILIDADES Y EVENTOS INICIALES
+// ============================================================================
 function showLoader(isLoading) {
     loader.classList.toggle('hidden', !isLoading);
 }

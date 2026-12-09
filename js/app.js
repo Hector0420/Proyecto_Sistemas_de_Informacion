@@ -1,8 +1,6 @@
-// ============================================================================
-// CONFIGURACIÓN DE CONEXIÓN A SUPABASE
-// ============================================================================
-const SUPABASE_URL = 'https://ewyomeivgnsnbkzmoobr.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_YI3abwYczfqwnNxekIlhzg_cOjiwsec';
+// Configuración de Supabase
+const SUPABASE_URL = 'https://TU-PROYECTO.supabase.co';
+const SUPABASE_ANON_KEY = 'TU-ANON-KEY-PUBLICA';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -15,17 +13,32 @@ const statusMessage = document.getElementById('status-message');
 const btnShowAll = document.getElementById('btn-show-all');
 const tagButtons = document.querySelectorAll('.tag-btn:not(#btn-show-all)');
 
-// Referencias al DOM - Modal de Retroalimentación
+// Referencias - Modal 1: Retroalimentación
 const modalFeedback = document.getElementById('modal-feedback');
-const btnOpenModal = document.getElementById('btn-open-modal');
-const btnCloseModal = document.getElementById('btn-close-modal');
+const btnOpenFeedback = document.getElementById('btn-open-feedback');
+const btnCloseFeedback = document.getElementById('btn-close-feedback');
 const formFeedback = document.getElementById('form-feedback');
-const selectProducto = document.getElementById('select-producto');
+const selectProductoFB = document.getElementById('select-producto');
 const ratingValInput = document.getElementById('rating-val');
 const starRatingContainer = document.getElementById('star-rating');
 const inputAdversos = document.getElementById('input-adversos');
 const inputComentarios = document.getElementById('input-comentarios');
 const feedbackStatus = document.getElementById('feedback-status');
+
+// Referencias - Modal 2: Registro de Producto / Receta
+const modalRegistro = document.getElementById('modal-registro');
+const btnOpenRegistro = document.getElementById('btn-open-registro');
+const btnCloseRegistro = document.getElementById('btn-close-registro');
+const registroStatus = document.getElementById('registro-status');
+
+// Formulario Producto
+const formNuevoProducto = document.getElementById('form-nuevo-producto');
+const prodTipoSelect = document.getElementById('prod-tipo');
+
+// Formulario Receta
+const formNuevaReceta = document.getElementById('form-nueva-receta');
+const recetaProductoSelect = document.getElementById('receta-producto');
+const recetaPlantaSelect = document.getElementById('receta-planta');
 
 // ============================================================================
 // 1. CONSULTA AL CATÁLOGO DE CONSULTAS (VISTA)
@@ -97,129 +110,258 @@ function renderResults(products) {
 }
 
 // ============================================================================
-// 2. LÓGICA DEL MODAL Y ENVÍO A LA TABLA 'retroalimentacion' EN SUPABASE
+// 2. CARGA DE OPCIONES DINÁMICAS DESDE SUPABASE
 // ============================================================================
 
-// Cargar lista de productos para el dropdown del modal
-async function loadProductsForSelect() {
+async function loadDropdownOptions() {
     try {
-        const { data, error } = await supabaseClient
-            .from('producto')
-            .select('id_producto, nombre_producto')
-            .order('nombre_producto', { ascending: true });
+        // Cargar Tipos de Producto
+        const { data: tipos } = await supabaseClient
+            .from('tipo_producto')
+            .select('id_tipo, categoria')
+            .order('categoria');
 
-        if (error) throw error;
-
-        selectProducto.innerHTML = '<option value="">Selecciona un producto...</option>';
-        if (data && data.length > 0) {
-            data.forEach(prod => {
+        if (tipos) {
+            prodTipoSelect.innerHTML = '<option value="">Selecciona tipo...</option>';
+            tipos.forEach(t => {
                 const opt = document.createElement('option');
-                opt.value = prod.id_producto;
-                opt.textContent = prod.nombre_producto;
-                selectProducto.appendChild(opt);
+                opt.value = t.id_tipo;
+                opt.textContent = t.categoria;
+                prodTipoSelect.appendChild(opt);
             });
         }
+
+        // Cargar Productos
+        const { data: prods } = await supabaseClient
+            .from('producto')
+            .select('id_producto, nombre_producto')
+            .order('nombre_producto');
+
+        if (prods) {
+            selectProductoFB.innerHTML = '<option value="">Selecciona producto...</option>';
+            recetaProductoSelect.innerHTML = '<option value="">Selecciona producto...</option>';
+            prods.forEach(p => {
+                const opt1 = document.createElement('option');
+                opt1.value = p.id_producto;
+                opt1.textContent = p.nombre_producto;
+                selectProductoFB.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = p.id_producto;
+                opt2.textContent = p.nombre_producto;
+                recetaProductoSelect.appendChild(opt2);
+            });
+        }
+
+        // Cargar Plantas
+        const { data: plantas } = await supabaseClient
+            .from('planta')
+            .select('id_planta, nombre_comun')
+            .order('nombre_comun');
+
+        if (plantas) {
+            recetaPlantaSelect.innerHTML = '<option value="">Selecciona planta...</option>';
+            plantas.forEach(pl => {
+                const opt = document.createElement('option');
+                opt.value = pl.id_planta;
+                opt.textContent = pl.nombre_comun;
+                recetaPlantaSelect.appendChild(opt);
+            });
+        }
+
     } catch (err) {
-        console.error('Error al cargar productos:', err);
-        selectProducto.innerHTML = '<option value="">Error al cargar lista</option>';
+        console.error('Error al cargar opciones:', err);
     }
 }
 
-// Control del Modal
-btnOpenModal.addEventListener('click', () => {
+// ============================================================================
+// 3. REGISTRO DE RETROALIMENTACIÓN (MODAL 1)
+// ============================================================================
+
+btnOpenFeedback.addEventListener('click', () => {
     modalFeedback.classList.remove('hidden');
-    loadProductsForSelect();
+    loadDropdownOptions();
 });
 
-btnCloseModal.addEventListener('click', () => {
+btnCloseFeedback.addEventListener('click', () => {
     modalFeedback.classList.add('hidden');
-    resetFeedbackForm();
 });
 
-window.addEventListener('click', (e) => {
-    if (e.target === modalFeedback) {
-        modalFeedback.classList.add('hidden');
-        resetFeedbackForm();
-    }
-});
-
-// Selección de Estrellas (1 a 5)
+// Estrellas
 starRatingContainer.addEventListener('click', (e) => {
     if (e.target.classList.contains('star')) {
-        const selectedVal = parseInt(e.target.getAttribute('data-value'));
-        ratingValInput.value = selectedVal;
-
+        const val = parseInt(e.target.getAttribute('data-value'));
+        ratingValInput.value = val;
         const stars = starRatingContainer.querySelectorAll('.star');
-        stars.forEach((star, idx) => {
-            if (idx < selectedVal) {
-                star.classList.add('active');
-            } else {
-                star.classList.remove('active');
-            }
+        stars.forEach((s, idx) => {
+            if (idx < val) s.classList.add('active');
+            else s.classList.remove('active');
         });
     }
 });
 
-// Enviar formulario directamente a Supabase
 formFeedback.addEventListener('submit', async (e) => {
     e.preventDefault();
-
-    const idProductoVal = parseInt(selectProducto.value);
-    const efectividadVal = parseInt(ratingValInput.value);
-    const adversosVal = inputAdversos.value.trim() || 'Ninguno';
-    const comentariosVal = inputComentarios.value.trim() || null;
-
-    if (!idProductoVal) {
-        showFeedbackStatus('Por favor selecciona un producto.', 'error');
-        return;
-    }
+    const idProducto = parseInt(selectProductoFB.value);
+    const efectividad = parseInt(ratingValInput.value);
+    const adversos = inputAdversos.value.trim() || 'Ninguno';
+    const comentarios = inputComentarios.value.trim() || null;
 
     try {
-        showFeedbackStatus('Guardando en Supabase...', 'info');
+        showMsg(feedbackStatus, 'Guardando en Supabase...', 'info');
 
-        const { data, error } = await supabaseClient
+        const { error } = await supabaseClient
             .from('retroalimentacion')
-            .insert([
-                {
-                    id_producto: idProductoVal,
-                    efectividad_percibida: efectividadVal,
-                    efectos_adversos: adversosVal,
-                    comentarios_usuario: comentariosVal
-                }
-            ]);
+            .insert([{ id_producto: idProducto, efectividad_percibida: efectividad, efectos_adversos: adversos, comentarios_usuario: comentarios }]);
 
         if (error) throw error;
 
-        showFeedbackStatus('¡Gracias! Tu retroalimentación ha sido registrada exitosamente en Supabase.', 'success');
+        showMsg(feedbackStatus, '¡Gracias! Evaluación registrada exitosamente.', 'success');
         setTimeout(() => {
             modalFeedback.classList.add('hidden');
-            resetFeedbackForm();
-        }, 2200);
+            formFeedback.reset();
+            feedbackStatus.classList.add('hidden');
+        }, 1800);
 
     } catch (err) {
-        console.error('Error al insertar en retroalimentacion:', err);
-        showFeedbackStatus('Error al guardar en la base de datos: ' + err.message, 'error');
+        showMsg(feedbackStatus, 'Error: ' + err.message, 'error');
     }
 });
 
-function showFeedbackStatus(msg, type) {
-    feedbackStatus.textContent = msg;
-    feedbackStatus.className = 'status-message';
-    if (type === 'success') feedbackStatus.classList.add('status-success');
-    if (type === 'error') feedbackStatus.classList.add('status-error');
-    feedbackStatus.classList.remove('hidden');
-}
+// ============================================================================
+// 4. REGISTRO DE NUEVO PRODUCTO Y RECETA (MODAL 2)
+// ============================================================================
 
-function resetFeedbackForm() {
-    formFeedback.reset();
-    ratingValInput.value = '5';
-    const stars = starRatingContainer.querySelectorAll('.star');
-    stars.forEach(s => s.classList.add('active'));
-    feedbackStatus.classList.add('hidden');
-}
+btnOpenRegistro.addEventListener('click', () => {
+    modalRegistro.classList.remove('hidden');
+    loadDropdownOptions();
+});
+
+btnCloseRegistro.addEventListener('click', () => {
+    modalRegistro.classList.add('hidden');
+});
+
+// Pestañas
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+        btn.classList.add('active');
+        const targetTab = btn.getAttribute('data-tab');
+        document.getElementById(targetTab).classList.add('active');
+    });
+});
+
+// Enviar Nuevo Producto
+formNuevoProducto.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const nombre = document.getElementById('prod-nombre').value.trim();
+    const idTipo = parseInt(prodTipoSelect.value);
+    const presentacion = document.getElementById('prod-presentacion').value.trim();
+    const vida = document.getElementById('prod-vida').value.trim();
+    const conservacion = document.getElementById('prod-conservacion').value.trim();
+
+    try {
+        showMsg(registroStatus, 'Guardando producto...', 'info');
+
+        const { error } = await supabaseClient
+            .from('producto')
+            .insert([{ id_tipo: idTipo, nombre_producto: nombre, presentacion_volumen: presentacion, tiempo_vida_util: vida, instrucciones_conservacion: conservacion }]);
+
+        if (error) throw error;
+
+        showMsg(registroStatus, '¡Producto guardado con éxito!', 'success');
+        formNuevoProducto.reset();
+        await loadDropdownOptions();
+        fetchCatalog(); // Actualizar buscador
+
+        setTimeout(() => registroStatus.classList.add('hidden'), 2500);
+
+    } catch (err) {
+        showMsg(registroStatus, 'Error al guardar producto: ' + err.message, 'error');
+    }
+});
+
+// Enviar Nueva Receta (Formulación + Padecimiento + Prescripción)
+formNuevaReceta.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const idProducto = parseInt(recetaProductoSelect.value);
+    const idPlanta = parseInt(recetaPlantaSelect.value);
+    const parte = document.getElementById('receta-parte').value.trim();
+    const extraccion = document.getElementById('receta-extraccion').value.trim();
+    const gramaje = parseFloat(document.getElementById('receta-gramaje').value);
+    const vehiculo = document.getElementById('receta-vehiculo').value.trim();
+
+    const afeccion = document.getElementById('receta-afeccion').value.trim();
+    const sistema = document.getElementById('receta-sistema').value;
+    const sintomas = document.getElementById('receta-sintomas').value.trim();
+
+    const dosis = document.getElementById('receta-dosis').value.trim();
+    const frecuencia = document.getElementById('receta-frecuencia').value.trim();
+    const duracion = document.getElementById('receta-duracion').value.trim();
+    const contraindicaciones = document.getElementById('receta-contraindicaciones').value.trim();
+
+    try {
+        showMsg(registroStatus, 'Guardando receta e información de cura...', 'info');
+
+        // 1. Insertar o recuperar padecimiento
+        let idPadecimiento = null;
+
+        const { data: existingPad } = await supabaseClient
+            .from('padecimiento')
+            .select('id_padecimiento')
+            .eq('nombre_afeccion', afeccion)
+            .single();
+
+        if (existingPad) {
+            idPadecimiento = existingPad.id_padecimiento;
+        } else {
+            const { data: newPad, error: errPad } = await supabaseClient
+                .from('padecimiento')
+                .insert([{ nombre_afeccion: afeccion, sistema_organico: sistema, sintomas_asociados: sintomas }])
+                .select('id_padecimiento')
+                .single();
+
+            if (errPad) throw errPad;
+            idPadecimiento = newPad.id_padecimiento;
+        }
+
+        // 2. Insertar Formulación
+        const { error: errForm } = await supabaseClient
+            .from('formulacion')
+            .insert([{ id_producto: idProducto, id_planta: idPlanta, parte_utilizada: parte, tecnica_extraccion: extraccion, proporcion_gramaje: gramaje, vehiculo_excipiente: vehiculo }]);
+
+        if (errForm && !errForm.message.includes('duplicate')) throw errForm;
+
+        // 3. Insertar Prescripción
+        const { error: errPresc } = await supabaseClient
+            .from('prescripcion')
+            .insert([{ id_producto: idProducto, id_padecimiento: idPadecimiento, dosis_sugerida: dosis, frecuencia_aplicacion: frecuencia, duracion_maxima: duracion, contraindicaciones: contraindicaciones }]);
+
+        if (errPresc) throw errPresc;
+
+        showMsg(registroStatus, '¡Receta y prescripción registradas exitosamente en Supabase!', 'success');
+        formNuevaReceta.reset();
+        fetchCatalog(); // Refrescar catálogo
+
+        setTimeout(() => registroStatus.classList.add('hidden'), 2500);
+
+    } catch (err) {
+        showMsg(registroStatus, 'Error al registrar receta: ' + err.message, 'error');
+    }
+});
+
+// Modal Close en Overlay
+window.addEventListener('click', (e) => {
+    if (e.target === modalFeedback) modalFeedback.classList.add('hidden');
+    if (e.target === modalRegistro) modalRegistro.classList.add('hidden');
+});
 
 // ============================================================================
-// UTILIDADES Y EVENTOS INICIALES
+// UTILIDADES
 // ============================================================================
 function showLoader(isLoading) {
     loader.classList.toggle('hidden', !isLoading);
@@ -228,6 +370,15 @@ function showLoader(isLoading) {
 function showStatus(message) {
     statusMessage.textContent = message;
     statusMessage.classList.remove('hidden');
+}
+
+function showMsg(element, msg, type) {
+    element.textContent = msg;
+    element.className = 'status-message';
+    if (type === 'success') element.classList.add('status-success');
+    if (type === 'error') element.classList.add('status-error');
+    if (type === 'info') element.classList.add('status-info');
+    element.classList.remove('hidden');
 }
 
 function escapeHtml(text) {

@@ -478,11 +478,11 @@ body {
 }
 
 .header-logo {
-    max-height: 85px;
+    max-height: 185px;
     width: auto;
-    max-width: 100%;
+    max-width: 200%;
     object-fit: contain;
-    background: #ffffff;
+    background: #00000000;
     padding: 0.6rem 1.4rem;
     border-radius: 12px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo Etnobotánico - Santiago Yeche</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <!-- Encabezado del Sistema -->
+    <header class="header">
+        <div class="container header-content">
+            <span class="badge-region">Prep. Oficial Núm. 56 | Santiago Yeche, Jocotitlán</span>
+            <h1>Catálogo de Medicina Tradicional</h1>
+            <p class="subtitle">Prescripción y consulta técnica de productos botánicos comunitarios</p>
+            <button id="btn-open-modal" class="btn-modal">💬 Registrar Retroalimentación</button>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="container main-content">
+        
+        <!-- Barra de Búsqueda y Filtros -->
+        <section class="search-section">
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="search-input" 
+                    placeholder="Escribe un síntoma o dolencia (ej. tos, dolor muscular, inflamación)..."
+                    autocomplete="off"
+                >
+                <button id="search-btn">Buscar</button>
+            </div>
+            
+            <!-- Botones de Acceso Rápido -->
+            <div class="quick-tags">
+                <span>Búsquedas frecuentes:</span>
+                <button class="tag-btn" data-query="tos">Tos</button>
+                <button class="tag-btn" data-query="dolor muscular">Dolor muscular</button>
+                <button class="tag-btn" data-query="inflamación">Inflamación</button>
+                <button class="tag-btn" data-query="pomada">Pomadas</button>
+                <button class="tag-btn" id="btn-show-all">Ver todos</button>
+            </div>
+        </section>
+
+        <!-- Estado de Carga -->
+        <div id="loader" class="loader hidden">
+            <div class="spinner"></div>
+            <p>Consultando el catálogo botánico en Supabase...</p>
+        </div>
+
+        <!-- Mensaje de Estado / Sin Resultados -->
+        <div id="status-message" class="status-message hidden"></div>
+
+        <!-- Cuadrícula de Resultados -->
+        <section id="results-grid" class="results-grid"></section>
+
+    </main>
+
+    <!-- MODAL DE RETROALIMENTACIÓN -->
+    <div id="modal-feedback" class="modal hidden">
+        <div class="modal-content">
+            <span id="btn-close-modal" class="close-modal">&times;</span>
+            <h2>⭐ Retroalimentación Comunitario</h2>
+            <p class="modal-subtitle">Evalúa la efectividad de los tratamientos botánicos de Santiago Yeche</p>
+            
+            <form id="form-feedback">
+                <div class="form-group">
+                    <label for="select-producto">Producto Utilizado:</label>
+                    <select id="select-producto" required>
+                        <option value="">Cargando productos desde Supabase...</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Efectividad Percibida:</label>
+                    <div class="star-rating" id="star-rating">
+                        <span class="star active" data-value="1">★</span>
+                        <span class="star active" data-value="2">★</span>
+                        <span class="star active" data-value="3">★</span>
+                        <span class="star active" data-value="4">★</span>
+                        <span class="star active" data-value="5">★</span>
+                    </div>
+                    <input type="hidden" id="rating-val" value="5" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="input-adversos">Efectos Adversos o Secundarios (Opcional):</label>
+                    <input type="text" id="input-adversos" placeholder="Ej. Ninguno, ligera irritación dérmica...">
+                </div>
+
+                <div class="form-group">
+                    <label for="input-comentarios">Comentarios u Observaciones:</label>
+                    <textarea id="input-comentarios" rows="3" placeholder="Describe tu experiencia de mejoría o sugerencia..."></textarea>
+                </div>
+
+                <button type="submit" id="btn-submit-feedback" class="btn-submit">Guardar en Base de Datos</button>
+            </form>
+
+            <div id="feedback-status" class="status-message hidden"></div>
+        </div>
+    </div>
+
+    <!-- Pie de Página Institucional -->
+    <footer class="footer">
+        <div class="container">
+            <p>Proyecto Integrador de Sistemas de Información | Preparatoria Oficial Núm. 56 (CCT 15EBH0142M)</p>
+            <p class="disclaimer">La medicina tradicional complementa el bienestar comunitario. Consulta a un especialista ante afecciones severas.</p>
+        </div>
+    </footer>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

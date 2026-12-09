@@ -160,7 +160,7 @@ starRatingContainer.addEventListener('click', (e) => {
     }
 });
 
-// Enviar formulario directamente a la tabla 'retroalimentacion' de Supabase
+// Enviar formulario directamente a Supabase
 formFeedback.addEventListener('submit', async (e) => {
     e.preventDefault();
 
